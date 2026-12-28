@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Wenner Array Matrix Controller (7-Step Shallow Profiling)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #121418;
+            color: #e1e4e8;
+            margin: 0;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: auto;
+        }
+
+        .card {
+            background: #1b1f24;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s ease;
+        }
+
+        .btn-connect {
+            background: #238636;
+            color: white;
+        }
+
+        .btn-off {
+            background: #da3633;
+            color: white;
+            margin-left: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .btn-step {
+            background: #21262d;
+            color: #58a6ff;
+            border: 1px solid #30363d;
+            text-align: left;
+            padding: 14px;
+            border-radius: 6px;
+        }
+
+        .btn-step:hover {
+            background: #30363d;
+        }
+
+        .btn-step.active {
+            background: #1f6feb;
+            color: white;
+            border-color: #58a6ff;
+        }
+
+        .status-box {
+            font-family: monospace;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 12px;
+            height: 110px;
+            overflow-y: auto;
+            color: #7ee787;
+            font-size: 13px;
+        }
+
+        .probe-guide {
+            background: #2d1d05;
+            border: 1px solid #9e6a03;
+            border-radius: 6px;
+            padding: 14px;
+            margin-top: 15px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Wenner Array Matrix Controller (7-Step Lateral Profiling, a=1)</h2>
+
+        <div class="card">
+            <button class="btn-connect" id="btnConnect" onclick="connectSerial()">Connect to Arduino Mega</button>
+            <button class="btn-off" onclick="sendCmd('ALL_OFF')">All Relays OFF</button>
+            <span id="connStatus" style="margin-left: 15px; font-weight: bold; color: #f85149;">Disconnected</span>
+        </div>
+
+        <div class="card">
+            <div style="font-weight: 600; margin-bottom: 8px;">Electrode Step Selection (a = 1)</div>
+            <div class="grid">
+                <button class="btn-step" onclick="selectStep(1)">
+                    <b>Step 1</b><br>
+                    <small>Current: <b>A:1</b> (D22) | <b>B:4</b> (D29)<br>Sense: <b>M:2</b> (D38) | <b>N:3</b>
+                        (D45)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(2)">
+                    <b>Step 2</b><br>
+                    <small>Current: <b>A:2</b> (D23) | <b>B:5</b> (D30)<br>Sense: <b>M:3</b> (D39) | <b>N:4</b>
+                        (D46)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(3)">
+                    <b>Step 3</b><br>
+                    <small>Current: <b>A:3</b> (D24) | <b>B:6</b> (D31)<br>Sense: <b>M:4</b> (D40) | <b>N:5</b>
+                        (D47)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(4)">
+                    <b>Step 4</b><br>
+                    <small>Current: <b>A:4</b> (D25) | <b>B:7</b> (D32)<br>Sense: <b>M:5</b> (D41) | <b>N:6</b>
+                        (D48)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(5)">
+                    <b>Step 5</b><br>
+                    <small>Current: <b>A:5</b> (D26) | <b>B:8</b> (D33)<br>Sense: <b>M:6</b> (D42) | <b>N:7</b>
+                        (D49)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(6)">
+                    <b>Step 6</b><br>
+                    <small>Current: <b>A:6</b> (D27) | <b>B:9</b> (D34)<br>Sense: <b>M:7</b> (D43) | <b>N:8</b>
+                        (D50)</small>
+                </button>
+
+                <button class="btn-step" onclick="selectStep(7)">
+                    <b>Step 7</b><br>
+                    <small>Current: <b>A:7</b> (D28) | <b>B:10</b> (D35)<br>Sense: <b>M:8</b> (D44) | <b>N:9</b>
+                        (D51)</small>
+                </button>
+            </div>
+
+            <div class="probe-guide">
+                <b>Multimeter Verification Guide:</b><br>
+                • <b>Signal Potential:</b> Red Probe → <b>Bus 3 (M+)</b>, Black Probe → <b>Bus 4 (N-)</b>.<br>
+                • <b>AC Noise Check:</b> Switch DMM to <b>AC Volts (V~)</b>. AC noise must read <b>&lt; 5.0 mV AC</b>.
+                If it reads &gt; 30 mV AC, mains leakage is present.<br>
+                • <b>Step Verification:</b> After clicking a step, DMM in DC mV range should immediately settle on the
+                voltage drop across the active segment.
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="font-weight: 600; margin-bottom: 8px;">Arduino Serial Feedback</div>
+            <div class="status-box" id="logBox"></div>
+        </div>
+    </div>
+
+    <script>
+        let port, writer, reader;
+
+        async function connectSerial() {
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                document.getElementById('connStatus').innerText = "Connected";
+                document.getElementById('connStatus').style.color = "#3fb950";
+                writer = port.writable.getWriter();
+                readLoop();
+            } catch (err) {
+                alert("Serial connection failed: " + err);
+            }
+        }
+
+        async function sendCmd(cmd) {
+            if (!writer) {
+                alert("Please click 'Connect to Arduino Mega' first!");
+                return;
+            }
+            const encoder = new TextEncoder();
+            await writer.write(encoder.encode(cmd + "\n"));
+            if (cmd === 'ALL_OFF') {
+                document.querySelectorAll('.btn-step').forEach(b => b.classList.remove('active'));
+            }
+        }
+
+        function selectStep(n) {
+            sendCmd("STEP " + n);
+            document.querySelectorAll('.btn-step').forEach((b, idx) => {
+                b.classList.toggle('active', idx === (n - 1));
+            });
+        }
+
+        async function readLoop() {
+            const decoder = new TextDecoder();
+            reader = port.readable.getReader();
+            const log = document.getElementById('logBox');
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    log.innerText += decoder.decode(value);
+                    log.scrollTop = log.scrollHeight;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+
+</html>

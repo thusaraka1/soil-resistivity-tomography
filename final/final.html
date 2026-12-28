@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Soil Resistivity & 3-Level Moisture Tomography</title>
+    <style>
+        :root {
+            --bg: #090e1a;
+            --card-bg: #111a2e;
+            --border: #1e2942;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --green: #059669;
+            --green-hover: #047857;
+            --red: #dc2626;
+            --red-hover: #b91c1c;
+            --amber: #d97706;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1560px;
+            margin: 0 auto;
+        }
+
+        .moisture-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .kpi-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .kpi-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .step-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-green {
+            background: var(--green);
+        }
+
+        .btn-green:hover {
+            background: var(--green-hover);
+        }
+
+        .btn-red {
+            background: var(--red);
+        }
+
+        .btn-red:hover {
+            background: var(--red-hover);
+        }
+
+        .btn-amber {
+            background: var(--amber);
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding: 14px 18px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .control-group select,
+        .control-group input {
+            background: #0d1527;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .control-group input {
+            width: 85px;
+            text-align: center;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .telemetry-badges {
+            display: flex;
+            gap: 14px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-mode {
+            color: #f59e0b;
+        }
+
+        .badge-i {
+            color: #34d399;
+        }
+
+        .badge-v {
+            color: #38bdf8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #0d1527;
+            color: var(--text-muted);
+            padding: 11px 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 9px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-good {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+
+        .status-unstable {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+
+        .status-bad {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .status-pending {
+            background: rgba(148, 163, 184, 0.15);
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- 5 Moisture Summary Cards (HIDDEN) -->
+        <div class="moisture-grid" style="display: none;">
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">💧</div>
+                <div>
+                    <div class="kpi-title">Top Moisture</div>
+                    <div class="kpi-value" id="kpiTop">-- %</div>
+                    <div class="kpi-sub">5 cm depth</div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.15); color: #34d399;">🌱</div>
+                <div>
+                    <div class="kpi-title">Middle Moisture</div>
+                    <div class="kpi-value" id="kpiMid">-- %</div>
+                    <div class="kpi-sub">10 cm depth</div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24;">🍂</div>
+                <div>
+                    <div class="kpi-title">Bottom Moisture</div>
+                    <div class="kpi-value" id="kpiBot">-- %</div>
+                    <div class="kpi-sub">15 cm depth</div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background: rgba(168, 85, 247, 0.15); color: #c084fc;">⚖️</div>
+                <div>
+                    <div class="kpi-title">Average Moisture</div>
+                    <div class="kpi-value" id="kpiAvg">-- %</div>
+                    <div class="kpi-sub">Profile mean</div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">📊</div>
+                <div>
+                    <div class="kpi-title">Moisture Diff</div>
+                    <div class="kpi-value" id="kpiDiff">-- %</div>
+                    <div class="kpi-sub">|Top - Bottom|</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step Action Buttons -->
+        <div class="step-grid">
+            <button class="btn" onclick="triggerSingleStep(1)">Step 1 (1-2-3-4)</button>
+            <button class="btn" onclick="triggerSingleStep(2)">Step 2 (2-3-4-5)</button>
+            <button class="btn" onclick="triggerSingleStep(3)">Step 3 (3-4-5-6)</button>
+            <button class="btn" onclick="triggerSingleStep(4)">Step 4 (4-5-6-7)</button>
+            <button class="btn" onclick="triggerSingleStep(5)">Step 5 (5-6-7-8)</button>
+            <button class="btn" onclick="triggerSingleStep(6)">Step 6 (6-7-8-9)</button>
+            <button class="btn" onclick="triggerSingleStep(7)">Step 7 (7-8-9-10)</button>
+            <button class="btn" onclick="triggerSingleStep(8)">Step 8 (1-3-5-7)</button>
+            <button class="btn" onclick="triggerSingleStep(9)">Step 9 (2-4-6-8)</button>
+            <button class="btn" onclick="triggerSingleStep(10)">Step 10 (3-5-7-9)</button>
+            <button class="btn" onclick="triggerSingleStep(11)">Step 11 (4-6-8-10)</button>
+            <button class="btn" onclick="triggerSingleStep(12)">Step 12 (1-4-7-10)</button>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <button class="btn btn-green" id="btnRunAll" onclick="triggerRunAll()">&#9658; Run All 12 Steps</button>
+            <button class="btn btn-red" onclick="emergencyReset()">Reset Relays</button>
+
+            <div class="control-group">
+                <label for="testIdInput">Test ID:</label>
+                <input type="text" id="testIdInput" value="Sample_01" style="width: 100px;">
+            </div>
+
+            <div class="control-group">
+                <label for="currentModeSelect">Mode:</label>
+                <select id="currentModeSelect" onchange="handleModeChange()">
+                    <option value="FIXED" selected>Fixed Isolated CC (97.5 &mu;A)</option>
+                    <option value="LIVE">Live INA226 Sensor</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="fixedCurrentInput">Fixed CC (&mu;A):</label>
+                <input type="number" id="fixedCurrentInput" value="97.5" step="0.5" onchange="syncFixedCurrent()">
+            </div>
+
+            <div class="control-group">
+                <label for="spacingA">Spacing a (m):</label>
+                <input type="number" id="spacingA" value="0.05" step="0.01" onchange="syncSpacing()">
+            </div>
+
+            <button class="btn" onclick="exportToCSV()" style="background: #475569;">📥 Export CSV</button>
+            <button class="btn" id="btnConnect" style="margin-left: auto;" onclick="toggleConnect()">Connect
+                (115200)</button>
+        </div>
+
+        <!-- Data Table -->
+        <div class="card">
+            <div class="card-header">
+                <span>10-Electrode Wenner Resistivity & 3-Depth Moisture Table</span>
+                <div class="telemetry-badges">
+                    <span class="badge-mode" id="liveModeBadge">Mode: FIXED CC</span>
+                    <span class="badge-i" id="liveCurrentBadge">Current: 97.5 &mu;A</span>
+                    <span class="badge-v" id="liveAdcBadge">Live ADC A1: 0.0000 V</span>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Array (A-M-N-B)</th>
+                        <th>Spacing</th>
+                        <th>Current (I)</th>
+                        <th>Voltage (&Delta;V)</th>
+                        <th>Resistance (R)</th>
+                        <th>Resistivity (&rho;<sub>a</sub>)</th>
+                        <!-- Moisture columns hidden
+                        <th>Top M.</th>
+                        <th>Mid M.</th>
+                        <th>Bot M.</th>
+                        <th>Avg M.</th>
+                        <th>Diff</th>
+                        -->
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="surveyTableBody"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        const stepsConfig = [
+            { step: 1, level: 1, rods: "E1-E2-E3-E4", a_cm: 5 },
+            { step: 2, level: 1, rods: "E2-E3-E4-E5", a_cm: 5 },
+            { step: 3, level: 1, rods: "E3-E4-E5-E6", a_cm: 5 },
+            { step: 4, level: 1, rods: "E4-E5-E6-E7", a_cm: 5 },
+            { step: 5, level: 1, rods: "E5-E6-E7-E8", a_cm: 5 },
+            { step: 6, level: 1, rods: "E6-E7-E8-E9", a_cm: 5 },
+            { step: 7, level: 1, rods: "E7-E8-E9-E10", a_cm: 5 },
+            { step: 8, level: 2, rods: "E1-E3-E5-E7", a_cm: 10 },
+            { step: 9, level: 2, rods: "E2-E4-E6-E8", a_cm: 10 },
+            { step: 10, level: 2, rods: "E3-E5-E7-E9", a_cm: 10 },
+            { step: 11, level: 2, rods: "E4-E6-E8-E10", a_cm: 10 },
+            { step: 12, level: 3, rods: "E1-E4-E7-E10", a_cm: 15 }
+        ];
+
+        let rowData = {};
+        let port = null;
+        let reader = null;
+        let keepReading = false;
+        let isSurveyRunning = false;
+
+        function initTable() {
+            const tbody = document.getElementById("surveyTableBody");
+            tbody.innerHTML = "";
+            stepsConfig.forEach(s => {
+                rowData[s.step] = null;
+                const tr = document.createElement("tr");
+                tr.id = `row-${s.step}`;
+                tr.innerHTML = `
+          <td>${s.step}</td>
+          <td><b>${s.rods}</b></td>
+          <td id="spa-${s.step}">${s.a_cm} cm</td>
+          <td id="cur-${s.step}">-</td>
+          <td id="vmv-${s.step}">-</td>
+          <td id="r-${s.step}">-</td>
+          <td id="rho-${s.step}">-</td>
+
+          <td><span id="status-${s.step}" class="status-badge status-pending">Pending</span></td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        initTable();
+
+        async function sendSerial(cmd) {
+            if (!port || !port.writable) return;
+            try {
+                const writer = port.writable.getWriter();
+                const data = new TextEncoder().encode(cmd + "\n");
+                await writer.write(data);
+                writer.releaseLock();
+            } catch (err) {
+                console.error("Serial write error:", err);
+            }
+        }
+
+        function triggerSingleStep(s) {
+            const el = document.getElementById(`status-${s}`);
+            if (el) {
+                el.innerText = "Running...";
+                el.className = "status-badge status-pending";
+            }
+            sendSerial(String(s));
+        }
+
+        function triggerRunAll() {
+            if (!port) {
+                alert("Please connect via Web Serial first.");
+                return;
+            }
+            isSurveyRunning = true;
+            const btn = document.getElementById("btnRunAll");
+            btn.innerText = "Running (0/12)...";
+            btn.className = "btn btn-amber";
+
+            for (let s = 1; s <= 12; s++) {
+                const el = document.getElementById(`status-${s}`);
+                if (el) {
+                    el.innerText = (s === 1) ? "Running..." : "Queued";
+                    el.className = "status-badge status-pending";
+                }
+            }
+
+            sendSerial("A");
+        }
+
+        function emergencyReset() {
+            isSurveyRunning = false;
+            const btn = document.getElementById("btnRunAll");
+            btn.innerText = "► Run All 12 Steps";
+            btn.className = "btn btn-green";
+            sendSerial("R");
+        }
+
+        async function handleModeChange() {
+            const mode = document.getElementById("currentModeSelect").value;
+            if (mode === "FIXED") {
+                await sendSerial("M0");
+                document.getElementById("liveModeBadge").innerText = "Mode: FIXED CC";
+            } else {
+                await sendSerial("M1");
+                document.getElementById("liveModeBadge").innerText = "Mode: LIVE INA226";
+            }
+        }
+
+        async function syncFixedCurrent() {
+            const val = parseFloat(document.getElementById("fixedCurrentInput").value) || 97.5;
+            await sendSerial(`I:${val}`);
+        }
+
+        async function syncSpacing() {
+            const a = parseFloat(document.getElementById("spacingA").value) || 0.05;
+            await sendSerial(`A:${a}`);
+            updateSpacingColumn();
+        }
+
+        function updateSpacingColumn() {
+            const a_m = parseFloat(document.getElementById("spacingA").value) || 0.05;
+            const a_cm = a_m * 100;
+            stepsConfig.forEach(s => {
+                const cell = document.getElementById(`spa-${s.step}`);
+                if (cell) {
+                    const effectiveSpacing = s.level * a_cm;
+                    cell.innerText = `${effectiveSpacing} cm`;
+                }
+            });
+        }
+
+        async function toggleConnect() {
+            if (port) {
+                keepReading = false;
+                try {
+                    if (reader) {
+                        await reader.cancel();
+                        reader = null;
+                    }
+                } catch (e) {
+                    console.warn("Reader cancel error:", e);
+                }
+                try {
+                    await port.close();
+                } catch (e) {
+                    console.warn("Port close error:", e);
+                }
+                port = null;
+                document.getElementById("btnConnect").innerText = "Connect (115200)";
+                document.getElementById("btnConnect").classList.remove("btn-green");
+                return;
+            }
+
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                keepReading = true;
+
+                document.getElementById("btnConnect").innerText = "Connected (115200)";
+                document.getElementById("btnConnect").classList.add("btn-green");
+
+                await sendSerial("M0");
+                await sendSerial("I:97.5");
+                await sendSerial("A:0.05");
+
+                readSerialLoop();
+            } catch (err) {
+                port = null;
+                document.getElementById("btnConnect").innerText = "Connect (115200)";
+                document.getElementById("btnConnect").classList.remove("btn-green");
+                alert("Connection Failed: " + err);
+            }
+        }
+
+        async function readSerialLoop() {
+            const decoder = new TextDecoder();
+            let buffer = "";
+            reader = port.readable.getReader();
+
+            try {
+                while (keepReading) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    if (value) {
+                        buffer += decoder.decode(value, { stream: true });
+                        let lines = buffer.split("\n");
+                        buffer = lines.pop();
+
+                        for (let line of lines) {
+                            line = line.trim();
+                            if (line.startsWith("{") && line.endsWith("}")) {
+                                try {
+                                    const data = JSON.parse(line);
+                                    handleIncomingJson(data);
+                                } catch (e) {
+                                    console.error("JSON parse/handle error:", e);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn("Read stream ended:", err);
+            } finally {
+                reader.releaseLock();
+            }
+        }
+
+        function handleIncomingJson(data) {
+            if (data.type === "step") {
+                const s = data.step;
+                rowData[s] = data;
+
+                document.getElementById(`cur-${s}`).innerText = `${(data.i_mA ?? 0).toFixed(4)} mA`;
+                document.getElementById(`vmv-${s}`).innerText = `${(data.vmv ?? 0).toFixed(2)} mV`;
+                document.getElementById(`r-${s}`).innerText = `${(data.r ?? 0).toFixed(1)} \u03a9`;
+                document.getElementById(`rho-${s}`).innerText = `${(data.rho_a ?? 0).toFixed(2)} \u03a9\u00b7m`;
+                // Moisture table cells hidden
+                // document.getElementById(`mtop-${s}`).innerText = `${(data.m_top ?? 0).toFixed(1)}%`;
+                // document.getElementById(`mmid-${s}`).innerText = `${(data.m_mid ?? 0).toFixed(1)}%`;
+                // document.getElementById(`mbot-${s}`).innerText = `${(data.m_bot ?? 0).toFixed(1)}%`;
+                // document.getElementById(`mavg-${s}`).innerText = `${(data.m_avg ?? 0).toFixed(1)}%`;
+                // document.getElementById(`mdiff-${s}`).innerText = `${(data.m_diff ?? 0).toFixed(1)}%`;
+
+                const statusEl = document.getElementById(`status-${s}`);
+                if (statusEl) {
+                    const statusText = data.status || "GOOD";
+                    statusEl.innerText = statusText;
+                    statusEl.className = `status-badge status-${statusText.toLowerCase()}`;
+                }
+
+                if (data.m_top !== undefined) document.getElementById("kpiTop").innerText = `${data.m_top.toFixed(1)} %`;
+                if (data.m_mid !== undefined) document.getElementById("kpiMid").innerText = `${data.m_mid.toFixed(1)} %`;
+                if (data.m_bot !== undefined) document.getElementById("kpiBot").innerText = `${data.m_bot.toFixed(1)} %`;
+                if (data.m_avg !== undefined) document.getElementById("kpiAvg").innerText = `${data.m_avg.toFixed(1)} %`;
+                if (data.m_diff !== undefined) document.getElementById("kpiDiff").innerText = `${data.m_diff.toFixed(1)} %`;
+
+                if (isSurveyRunning) {
+                    const btn = document.getElementById("btnRunAll");
+                    btn.innerText = `Running (${s}/12)...`;
+
+                    if (s < 12) {
+                        const nextEl = document.getElementById(`status-${s + 1}`);
+                        if (nextEl) {
+                            nextEl.innerText = "Running...";
+                            nextEl.className = "status-badge status-pending";
+                        }
+                    } else {
+                        isSurveyRunning = false;
+                        btn.innerText = "► Run All 12 Steps";
+                        btn.className = "btn btn-green";
+                    }
+                }
+            } else if (data.type === "telemetry") {
+                if (data.live_a1 !== undefined) document.getElementById("liveAdcBadge").innerText = `Live ADC A1: ${data.live_a1.toFixed(4)} V`;
+                if (data.live_i !== undefined) document.getElementById("liveCurrentBadge").innerText = `Current: ${data.live_i.toFixed(1)} \u03bcA`;
+                if (data.mode !== undefined) document.getElementById("liveModeBadge").innerText = `Mode: ${data.mode} CC`;
+
+                if (!isSurveyRunning) {
+                    if (data.m_top !== undefined) document.getElementById("kpiTop").innerText = `${data.m_top.toFixed(1)} %`;
+                    if (data.m_mid !== undefined) document.getElementById("kpiMid").innerText = `${data.m_mid.toFixed(1)} %`;
+                    if (data.m_bot !== undefined) document.getElementById("kpiBot").innerText = `${data.m_bot.toFixed(1)} %`;
+                    if (data.m_avg !== undefined) document.getElementById("kpiAvg").innerText = `${data.m_avg.toFixed(1)} %`;
+                    if (data.m_diff !== undefined) document.getElementById("kpiDiff").innerText = `${data.m_diff.toFixed(1)} %`;
+                }
+            }
+        }
+
+        function exportToCSV() {
+            const testId = document.getElementById("testIdInput").value || "Sample_01";
+            const now = new Date();
+            const dateStr = now.toISOString().split("T")[0];
+            const timeStr = now.toTimeString().split(" ")[0].substring(0, 5);
+
+            let csvContent = "Date, Time, Test_ID, Reading_No, A, M, N, B, Spacing_cm, Current_mA, Voltage_mV, Resistance_ohm, Resistivity_ohm_m, Top_Moisture_percent, Middle_Moisture_percent, Bottom_Moisture_percent, Average_Moisture_percent, Moisture_Difference_percent, Status\n";
+
+            for (let s = 1; s <= 12; s++) {
+                const item = rowData[s];
+                const conf = stepsConfig.find(x => x.step === s);
+                const rodsParts = conf.rods.split("-");
+
+                if (item) {
+                    csvContent += `${dateStr}, ${timeStr}, ${testId}, ${s}, ${rodsParts[0]}, ${rodsParts[1]}, ${rodsParts[2]}, ${rodsParts[3]}, ${conf.a_cm}, ${(item.i_mA ?? 0).toFixed(4)}, ${(item.vmv ?? 0).toFixed(2)}, ${(item.r ?? 0).toFixed(1)}, ${(item.rho_a ?? 0).toFixed(2)}, ${(item.m_top ?? 0).toFixed(1)}, ${(item.m_mid ?? 0).toFixed(1)}, ${(item.m_bot ?? 0).toFixed(1)}, ${(item.m_avg ?? 0).toFixed(1)}, ${(item.m_diff ?? 0).toFixed(1)}, ${item.status || "GOOD"}\n`;
+                } else {
+                    csvContent += `${dateStr}, ${timeStr}, ${testId}, ${s}, ${rodsParts[0]}, ${rodsParts[1]}, ${rodsParts[2]}, ${rodsParts[3]}, ${conf.a_cm}, -, -, -, -, -, -, -, -, -, PENDING\n`;
+                }
+            }
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `${testId}_Resistivity_Moisture_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+
+</html>

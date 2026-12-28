@@ -1,0 +1,7 @@
+# Exclude unrelated local file
+final/final.ino
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
